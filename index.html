@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MOD STORE BY KOMZEL</title>
+</head>
+
+<body style="background:#0b0b0b;color:white;font-family:Arial;margin:0;">
+
+<!-- HEADER -->
+<div style="background:#111;padding:20px;text-align:center;">
+<h1>🔥 MOD STORE BY KOMZEL</h1>
+<p>Marketplace 2026 Premium</p>
+</div>
+
+<!-- LOGIN -->
+<div style="text-align:center;margin:10px;">
+<button onclick="login()" style="padding:10px;background:lime;border:none;border-radius:8px;">
+Login Owner
+</button>
+</div>
+
+<!-- OWNER PANEL -->
+<div id="owner" style="display:none;text-align:center;">
+
+<h3>➕ Upload Produk</h3>
+
+<input id="nama" placeholder="Nama produk" style="padding:8px;width:70%;"><br><br>
+<input id="harga" placeholder="Harga (Rp)" style="padding:8px;width:70%;"><br><br>
+<input id="stok" placeholder="Stok total (contoh: 10)" style="padding:8px;width:70%;"><br><br>
+
+<p>📸 Upload Gambar</p>
+<input type="file" id="gambar" accept="image/*"><br><br>
+
+<hr style="width:70%;">
+
+<h3>💳 Payment Settings (Owner)</h3>
+
+<input id="dana" placeholder="Nomor DANA" style="padding:8px;width:70%;"><br><br>
+<input id="gopay" placeholder="Nomor GOPAY" style="padding:8px;width:70%;"><br><br>
+
+<button onclick="savePayment()" style="padding:10px;background:orange;border:none;border-radius:8px;">
+Simpan Payment
+</button>
+
+<hr style="width:70%;">
+
+<button onclick="upload()" style="padding:10px;background:cyan;border:none;border-radius:8px;">
+Upload Produk
+</button>
+
+</div>
+
+<!-- LIST -->
+<div id="list" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:10px;"></div>
+
+<!-- POPUP -->
+<div id="popup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);">
+
+<div style="background:#1c1c1c;width:80%;margin:80px auto;padding:20px;border-radius:10px;text-align:center;">
+
+<h2>🔥 MP BY KOMZEL</h2>
+
+<p id="modname"></p>
+
+<div style="text-align:left;background:#111;padding:10px;border-radius:8px;">
+<p>💳 DANA: <span id="showDana">-</span></p>
+<p>💳 GOPAY: <span id="showGopay">-</span></p>
+</div>
+
+<p style="color:orange;">
+📌 Kirim bukti pembayaran ke owner
+</p>
+
+<a href="https://wa.me/6287721935265" target="_blank">
+<button style="background:green;color:white;padding:10px;border:none;border-radius:6px;">
+💬 LANJUT KE OWNER
+</button>
+</a>
+
+<br><br>
+
+<button onclick="closePopup()" style="background:red;color:white;padding:8px;border:none;">
+Tutup
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let password = "komeng145";
+let owner = false;
+
+let mods = JSON.parse(localStorage.getItem("mods")) || [];
+
+let payment = JSON.parse(localStorage.getItem("payment")) || {
+dana:"-",
+gopay:"-"
+};
+
+// LOGIN
+function login(){
+let p = prompt("Password owner:");
+if(p == password){
+owner = true;
+document.getElementById("owner").style.display = "block";
+alert("Login sukses");
+tampil();
+}else{
+alert("Password salah!");
+}
+}
+
+// SIMPAN PAYMENT
+function savePayment(){
+
+payment.dana = document.getElementById("dana").value;
+payment.gopay = document.getElementById("gopay").value;
+
+localStorage.setItem("payment",JSON.stringify(payment));
+
+alert("Payment berhasil disimpan!");
+}
+
+// CONVERT IMAGE
+function convertImage(file){
+return new Promise((resolve)=>{
+let reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.readAsDataURL(file);
+});
+}
+
+// UPLOAD PRODUK
+async function upload(){
+
+let nama = document.getElementById("nama").value;
+let harga = document.getElementById("harga").value;
+let stok = parseInt(document.getElementById("stok").value);
+let file = document.getElementById("gambar").files[0];
+
+if(!nama || !harga || isNaN(stok) || !file){
+alert("Isi semua!");
+return;
+}
+
+let img = await convertImage(file);
+
+mods.push({
+nama:nama,
+harga:harga,
+stok:stok,
+terjual:0,
+gambar:img
+});
+
+localStorage.setItem("mods",JSON.stringify(mods));
+
+alert("Upload sukses!");
+tampil();
+}
+
+// HAPUS
+function hapus(i){
+mods.splice(i,1);
+localStorage.setItem("mods",JSON.stringify(mods));
+tampil();
+}
+
+// EDIT STOK
+function editStok(i){
+let newStok = prompt("Edit stok:", mods[i].stok);
+if(newStok !== null){
+mods[i].stok = parseInt(newStok);
+localStorage.setItem("mods",JSON.stringify(mods));
+tampil();
+}
+}
+
+// BELI
+function beli(i){
+
+let m = mods[i];
+
+if(m.terjual >= m.stok){
+alert("❌ STOK HABIS!");
+return;
+}
+
+m.terjual += 1;
+
+localStorage.setItem("mods",JSON.stringify(mods));
+
+document.getElementById("modname").innerHTML =
+"📦 " + m.nama + "<br>💰 Rp " + m.harga;
+
+document.getElementById("showDana").innerText = payment.dana;
+document.getElementById("showGopay").innerText = payment.gopay;
+
+document.getElementById("popup").style.display = "block";
+}
+
+// CLOSE
+function closePopup(){
+document.getElementById("popup").style.display = "none";
+}
+
+// TAMPIL
+function tampil(){
+
+let html = "";
+
+mods.forEach((m,i)=>{
+
+let stokText =
+m.terjual >= m.stok
+? "<span style='color:red'>HABIS</span>"
+: (m.terjual + "/" + m.stok);
+
+html += `
+<div style="background:#1c1c1c;padding:10px;border-radius:10px;text-align:center;">
+
+<img src="${m.gambar}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;">
+
+<h3>${m.nama}</h3>
+
+<p>💰 Rp ${m.harga}</p>
+
+<p>📦 Stok: ${stokText}</p>
+
+<button onclick="beli(${i})" style="background:lime;border:none;padding:8px;border-radius:6px;width:100%;">
+Beli
+</button>
+
+${owner ? `
+<button onclick="hapus(${i})" style="margin-top:5px;background:red;color:white;border:none;padding:6px;border-radius:6px;width:100%;">
+Hapus
+</button>
+
+<button onclick="editStok(${i})" style="margin-top:5px;background:orange;color:white;border:none;padding:6px;border-radius:6px;width:100%;">
+Edit Stok
+</button>
+` : ""}
+
+</div>
+`;
+});
+
+document.getElementById("list").innerHTML = html;
+}
+
+tampil();
+
+</script>
+
+</body>
+</html>
